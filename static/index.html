@@ -8,10 +8,21 @@
 <meta name="theme-color" content="#FBF7F0">
 <title>爸爸讲故事</title>
 <style>
+/* 内置中文字体：按本项目实际用字裁剪，含 5384 字 */
+@font-face{
+  font-family:'DadSerif';
+  src:url('fonts/NotoSerifSC-Regular.woff2') format('woff2');
+  font-weight:400;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:'DadSerif';
+  src:url('fonts/NotoSerifSC-Bold.woff2') format('woff2');
+  font-weight:600 700;font-style:normal;font-display:swap;
+}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{
-  font-family:-apple-system,'PingFang SC','Songti SC','Noto Serif CJK SC','Source Han Serif SC','SimSun',system-ui,sans-serif;
+  font-family:'DadSerif','Songti SC','Noto Serif CJK SC','Source Han Serif SC',-apple-system,'PingFang SC','SimSun',serif;
   color:#3B322C;background:#FBF7F0;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }

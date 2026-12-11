@@ -11,6 +11,7 @@
 - 🎭 **多音色管理** — 每个账号可创建多个音色并分别命名，随时切换
 - 📚 **故事库** — 支持接入任意规模的童话 / 百科语料，分类、搜索、连播
 - 📖 **课文朗读** — 可选接入小学语文课文库，按 1~6 年级上下册分组浏览朗读
+- 🔤 **内置宋体** — 页面自带裁剪版 Noto Serif CJK SC（2.1MB），安卓/iOS 渲染一致，不依赖系统字体
 - 🔖 **继续听** — 列表页顶部自动出现「继续听」卡片，一键回到上次那篇
 - 📍 **记住读到哪** — 自动记录段落位置与滚动进度，重新打开时回到原处并提示「已回到上次位置」
 - 🔁 **智能缓存** — 相同文本 + 音色的合成结果落盘复用，不重复计费
@@ -234,6 +235,34 @@ python3 scripts/import_textbook.py 你的数据.json
 - 全部念完自动标记 `done`，列表显示「已读完」；读到一半显示「在读」
 - 提示条上的「从头开始」会重置该篇进度
 
+## 字体
+
+项目内置 **Noto Serif CJK SC** 的子集（`static/fonts/`），避免不同设备字体不一致：
+
+| 文件 | 大小 | 说明 |
+|---|---|---|
+| `NotoSerifSC-Regular.woff2` | 1.0 MB | 常规字重 |
+| `NotoSerifSC-Bold.woff2` | 1.1 MB | 粗体 |
+| `OFL.txt` | 5 KB | SIL Open Font License 1.1 |
+
+- 子集按本项目实际出现的 5,474 个字符裁剪，完整字体约 23MB
+- `font-display: swap`，字体未就绪时先用系统字体渲染，不阻塞首屏
+- 字体栈：`'DadSerif' → Songti SC → Noto Serif CJK SC → SimSun → serif`
+
+### 替换成自己的字体
+
+```bash
+pyftsubset 你的字体.otf \
+  --text-file=charset.txt \
+  --output-file=static/fonts/NotoSerifSC-Regular.woff2 \
+  --flavor=woff2 --layout-features='' --no-hinting --desubroutinize
+```
+
+`charset.txt` 放入你希望覆盖的所有字符（每个字符出现一次即可），然后同步修改
+`static/index.html` 里的 `@font-face` 和 `font-family`。
+
+> 若课文/故事内容有更新，记得重新生成字符集并裁剪，否则新字会回退到系统字体。
+
 ## 安全说明
 
 - 密码使用 **scrypt**（n=16384, r=8, p=1）加盐哈希，不存明文
@@ -250,7 +279,8 @@ python3 scripts/import_textbook.py 你的数据.json
 .
 ├── app.py                  # 后端（约 550 行）
 ├── static/
-│   └── index.html          # 前端单文件（约 1400 行）
+│   ├── index.html          # 前端单文件
+│   └── fonts/              # 内嵌宋体子集（OFL 授权）
 ├── stories/                # 故事数据（自带示例）
 ├── textbook/               # 课文数据（自带 2 条示例）
 ├── requirements.txt
