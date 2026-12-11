@@ -249,6 +249,67 @@ button{cursor:pointer;border:none;background:none;color:inherit}
   transition:background .16s,color .16s,border-color .16s;
 }
 .tab.active{background:#96693C;border-color:#96693C;color:#fff;font-weight:600}
+/* 继续听卡片 */
+.resume-card{
+  display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:13px 15px;
+  border-radius:16px;cursor:pointer;
+  background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(251,244,234,.8));
+  border:1px solid rgba(160,117,66,.18);
+  box-shadow:0 4px 14px rgba(150,105,60,.07);
+  transition:transform .14s,box-shadow .16s;
+}
+.resume-card:active{transform:scale(.985);box-shadow:0 2px 8px rgba(150,105,60,.1)}
+.resume-play{
+  width:40px;height:40px;border-radius:50%;flex:0 0 auto;
+  background:linear-gradient(145deg,#B8895A,#96693C);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 3px 10px rgba(150,105,60,.26);
+}
+.resume-play svg{width:17px;height:17px;margin-left:2px}
+.resume-body{flex:1;min-width:0}
+.resume-label{font-size:10px;color:#B8A588;letter-spacing:1.3px;font-weight:600;margin-bottom:3px}
+.resume-title{font-size:14.5px;font-weight:600;color:#3B322C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resume-meta{font-size:11px;color:#B8A588;margin-top:3px}
+.resume-go{font-size:12px;color:#A9713A;font-weight:600;flex:0 0 auto;letter-spacing:.5px}
+
+/* 回到上次位置提示 */
+.pos-toast{
+  flex:0 0 auto;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  max-height:0;padding:0 18px;opacity:0;
+  background:rgba(184,137,90,.09);
+  border-bottom:1px solid rgba(184,137,90,0);
+  color:#8A5F30;font-size:12px;
+  transition:max-height .26s ease,opacity .22s,padding .26s,border-color .26s;
+}
+.pos-toast.show{
+  max-height:52px;padding:9px 18px;opacity:1;
+  border-bottom-color:rgba(184,137,90,.16);
+}
+.pos-toast button{
+  color:#A9713A;font-size:12px;font-weight:600;letter-spacing:.3px;
+  text-decoration:underline;text-underline-offset:3px;
+  text-decoration-color:rgba(169,113,58,.4);
+  flex:0 0 auto;
+}
+
+/* 上次听到这里 */
+.chunk.resume-mark{
+  background:rgba(184,137,90,.16);
+  border-radius:5px;
+  box-shadow:0 0 0 3px rgba(184,137,90,.16);
+  transition:background .6s,box-shadow .6s;
+}
+
+/* 在读标记 */
+.story-mark{
+  display:inline-block;font-size:10px;font-weight:600;line-height:1;
+  padding:3px 6px;border-radius:6px;margin-left:7px;vertical-align:1px;
+  letter-spacing:.2px;
+}
+.story-mark.reading{color:#96693C;background:rgba(184,137,90,.13)}
+.story-mark.done{color:#7E9370;background:rgba(158,178,143,.15)}
+
 .story-list{display:flex;flex-direction:column;gap:8px}
 .story-row{
   display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;
@@ -495,6 +556,7 @@ button{cursor:pointer;border:none;background:none;color:inherit}
   <section id="listView" class="view wrap hidden">
     <div class="view-title">选一个故事</div>
     <div class="view-sub" id="listSub">挑好故事，点开就能听</div>
+    <div id="resumeBox"></div>
     <input class="search" id="search" type="search" placeholder="搜索故事名字…">
     <div class="tabs">
       <button class="tab active" data-tab="stories">童话故事</button>
@@ -512,6 +574,10 @@ button{cursor:pointer;border:none;background:none;color:inherit}
       </button>
       <div class="reader-title" id="readerTitle"></div>
       <button class="ico-btn" id="fsBtn" style="font-size:12px;font-weight:600">A</button>
+    </div>
+    <div class="pos-toast" id="posToast">
+      <span id="posToastText"></span>
+      <button id="posRestart">从头开始</button>
     </div>
     <div class="reader-scroll" id="readerScroll">
       <div class="paper">
@@ -590,7 +656,13 @@ var state = {
   chunkIdx: -1,
   prefetch: {},
   playing: false,
-  fontSize: parseInt(localStorage.getItem('ds:fs')||'18',10)
+  fontSize: parseInt(localStorage.getItem('ds:fs')||'18',10),
+  resumeItem: null,     // 继续听：最近一篇
+  progressMap: {},      // key -> {chunk, done}
+  posChunk: 0,          // 当前故事待恢复的段落
+  posScroll: 0,         // 当前故事待恢复的滚动比例
+  posDone: false,
+  saveTimer: null
 };
 
 /* ---------- 工具 ---------- */
@@ -678,11 +750,59 @@ $('logoutBtn').addEventListener('click', function(){
   });
 });
 
+/* ---------- 阅读进度：本地 + 服务端 ---------- */
+function lsKey(k){ return 'ds:pos:' + k; }
+
+function readLocalPos(key){
+  try {
+    var raw = localStorage.getItem(lsKey(key));
+    if (!raw) return null;
+    var d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return null;
+    return { chunk: d.c || 0, scroll: d.s || 0, done: !!d.d, ts: d.t || 0 };
+  } catch(e){ return null; }
+}
+
+function writeLocalPos(key, chunk, scroll, done){
+  try {
+    localStorage.setItem(lsKey(key), JSON.stringify({
+      c: chunk, s: scroll, d: done ? 1 : 0, t: Date.now()
+    }));
+  } catch(e){}
+}
+
+/* 保存进度：本地立即写，服务端节流写 */
+function savePos(force){
+  var it = state.pool[state.idx];
+  if (!it) return;
+  var chunk = state.chunkIdx < 0 ? 0 : state.chunkIdx;
+  var scroll = currentScrollRatio();
+  writeLocalPos(it.key, chunk, scroll, state.posDone);
+
+  if (state.saveTimer){ clearTimeout(state.saveTimer); state.saveTimer = null; }
+  var doPush = function(){
+    api('/api/progress', {
+      method: 'POST',
+      body: { key: it.key, chunk: chunk, scroll: scroll, done: !!state.posDone }
+    }).catch(function(){ /* 离线时静默失败，本地已有 */ });
+  };
+  if (force) doPush();
+  else state.saveTimer = setTimeout(doPush, 2500);
+}
+
+function currentScrollRatio(){
+  var el = $('readerScroll');
+  if (!el) return 0;
+  var max = el.scrollHeight - el.clientHeight;
+  if (max <= 0) return 0;
+  return Math.min(1, Math.max(0, el.scrollTop / max));
+}
+
 /* ---------- 导航 ---------- */
 function showView(name){
   $('voiceView').classList.toggle('hidden', name !== 'voice');
   $('listView').classList.toggle('hidden', name !== 'list');
-  if (name === 'list') loadStories(true);
+  if (name === 'list'){ loadStories(true); loadResume(); }
 }
 $('navVoice').addEventListener('click', function(){ renderVoices(); showView('voice'); });
 
@@ -1040,6 +1160,85 @@ function loadStories(reset){
   });
 }
 
+/* ---------- 继续听 ---------- */
+function timeAgo(iso){
+  if (!iso) return '';
+  var t = new Date(iso.replace(' ', 'T')).getTime();
+  if (!t || isNaN(t)) return '';
+  var d = Math.max(0, Date.now() - t) / 1000;
+  if (d < 60) return '刚刚';
+  if (d < 3600) return Math.floor(d / 60) + ' 分钟前';
+  if (d < 86400) return Math.floor(d / 3600) + ' 小时前';
+  if (d < 86400 * 7) return Math.floor(d / 86400) + ' 天前';
+  return iso.slice(0, 10);
+}
+
+function renderResume(){
+  var box = $('resumeBox');
+  if (!box) return;
+  var it = state.resumeItem;
+  if (!it){
+    box.innerHTML = '';
+    return;
+  }
+  var prog = '';
+  if (it.chunk > 0 && it.total > 0){
+    prog = ' · 已听 ' + Math.min(99, Math.round(it.chunk / it.total * 100)) + '%';
+  }
+  box.innerHTML =
+    '<div class="resume-card" id="resumeCard">' +
+      '<span class="resume-play"><svg viewBox="0 0 24 24" fill="none"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="#fff"/></svg></span>' +
+      '<div class="resume-body">' +
+        '<div class="resume-label">继 续 听</div>' +
+        '<div class="resume-title">' + esc(it.title) + '</div>' +
+        '<div class="resume-meta">' + timeAgo(it.seen_at) + prog + '</div>' +
+      '</div>' +
+      '<span class="resume-go">接着听 ›</span>' +
+    '</div>';
+  $('resumeCard').addEventListener('click', function(){
+    var found = -1;
+    state.pool.forEach(function(x, i){ if (x.key === it.key) found = i; });
+    if (found >= 0){
+      openStory(found);
+    } else {
+      // 不在当前列表里（换了 tab 或搜索）：直接按 key 打开
+      openStoryByKey(it.key, it.title);
+    }
+  });
+}
+
+function loadResume(){
+  api('/api/history').then(function(d){
+    var items = (d && d.items) || [];
+    // 优先找没读完的；都读完了就取最近一篇
+    var pick = null;
+    for (var i = 0; i < items.length; i++){
+      if (!items[i].done){ pick = items[i]; break; }
+    }
+    if (!pick && items.length) pick = items[0];
+    // 用完整 history 填充进度标记表
+    state.progressMap = {};
+    items.forEach(function(x){
+      state.progressMap[x.story_key] = { chunk: x.chunk || 0, done: !!x.done };
+    });
+    if (state.pool.length) renderStories();
+
+    if (!pick){ state.resumeItem = null; renderResume(); return; }
+    state.resumeItem = {
+      key: pick.story_key,
+      title: pick.title,
+      seen_at: pick.seen_at,
+      chunk: pick.chunk || 0,
+      done: !!pick.done,
+      total: 0
+    };
+    // 拿本地记录估算总块数（用于百分比）
+    var lp = readLocalPos(pick.story_key);
+    if (lp && lp.total) state.resumeItem.total = lp.total;
+    renderResume();
+  }).catch(function(){ renderResume(); });
+}
+
 function renderStories(){
   var box = $('storyList');
   if (!state.pool.length){
@@ -1050,9 +1249,16 @@ function renderStories(){
   var start = (state.page - 1) * state.size;
   box.innerHTML = state.pool.map(function(x, i){
     var cat = x.c ? '<span class="story-cat">' + esc(x.c) + '</span> · ' : '';
+    var pg = state.progressMap[x.key];
+    var mark = '';
+    if (pg && pg.done){
+      mark = '<span class="story-mark done">已读完</span>';
+    } else if (pg && (pg.chunk > 0)){
+      mark = '<span class="story-mark reading">在读</span>';
+    }
     return '<div class="story-row" data-key="' + x.key + '" data-i="' + i + '">' +
       '<span class="story-no">' + (start + i + 1) + '</span>' +
-      '<div class="story-body"><div class="story-title">' + esc(x.t) + '</div>' +
+      '<div class="story-body"><div class="story-title">' + esc(x.t) + mark + '</div>' +
       '<div class="story-meta">' + cat + x.n + ' 字</div></div></div>';
   }).join('');
   box.querySelectorAll('.story-row').forEach(function(row){
@@ -1098,11 +1304,17 @@ function openStory(poolIdx){
     showView('voice'); renderVoices();
     return;
   }
+  // 打开新故事前，先把上一篇的进度存下
+  if (state.idx >= 0 && state.chunks.length) savePos(true);
+
   state.idx = poolIdx;
   state.chunkIdx = -1;
   state.chunks = [];
   state.chunkEls = [];
   state.prefetch = {};
+  state.posChunk = 0;
+  state.posScroll = 0;
+  state.posDone = false;
   stopAudio(); state.playing = false;
   setPlayIcon('play');
   $('reader').classList.remove('hidden');
@@ -1112,15 +1324,90 @@ function openStory(poolIdx){
   $('readerScroll').scrollTop = 0;
   $('progressFill').style.width = '0%';
   $('progressDot').classList.remove('show');
+  hidePosToast();
   updateNav();
 
   api('/api/story/' + item.key).then(function(d){
     renderContent(d.content);
-    prefetchChunk(0);
+
+    // 决定从哪儿开始：服务端 progress 优先，本地兜底
+    var sv = d.progress || null;
+    var lp = readLocalPos(item.key);
+    var targetChunk = 0, targetScroll = 0, hasPos = false;
+
+    if (sv && (sv.chunk > 0 || sv.scroll > 0)){
+      targetChunk = sv.chunk || 0;
+      targetScroll = sv.scroll || 0;
+      hasPos = true;
+    } else if (lp && (lp.chunk > 0 || lp.scroll > 0)){
+      targetChunk = lp.chunk;
+      targetScroll = lp.scroll;
+      hasPos = true;
+    }
+
+    if (hasPos && targetChunk < state.chunks.length){
+      restoreTo(targetChunk, targetScroll);
+    } else {
+      prefetchChunk(0);
+    }
   }).catch(function(e){
     $('paperContent').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
   });
 }
+
+/* 按 key 直接打开（不在当前列表时用，比如「继续听」跨分类） */
+function openStoryByKey(key, title){
+  // 先放进当前 pool 末尾，openStory 依赖 pool 取内容
+  var idx = -1;
+  state.pool.forEach(function(x, i){ if (x.key === key) idx = i; });
+  if (idx < 0){
+    state.pool.push({ key: key, t: title || '', n: 0 });
+    idx = state.pool.length - 1;
+    renderStories();
+  }
+  openStory(idx);
+}
+
+/* 恢复阅读位置：滚到该段，并给一句提示 */
+function restoreTo(chunkIdx, scrollRatio){
+  var idx = Math.max(0, Math.min(chunkIdx, state.chunks.length - 1));
+  state.posChunk = idx;
+  state.posScroll = scrollRatio || 0;
+  state.chunkIdx = -1;      // 还没开始念，不显示正在读的高亮
+
+  var el = state.chunkEls[idx];
+  if (el){
+    // 等布局稳定再滚动，否则 scrollHeight 还没算好
+    setTimeout(function(){
+      var r = el.getBoundingClientRect();
+      $('readerScroll').scrollTo({ top: $('readerScroll').scrollTop + r.top - 120 });
+      // 若本地存了更细的滚动比例，用它微调
+      if (scrollRatio > 0){
+        var el2 = $('readerScroll');
+        var max = el2.scrollHeight - el2.clientHeight;
+        if (max > 0 && Math.abs(scrollRatio - currentScrollRatio()) > 0.02){
+          el2.scrollTo({ top: scrollRatio * max });
+        }
+      }
+    }, 60);
+    // 视觉上标一下「上次听到这里」
+    el.classList.add('resume-mark');
+    setTimeout(function(){ el.classList.remove('resume-mark'); }, 2600);
+  }
+
+  var pct = Math.round(((idx + 1) / state.chunks.length) * 100);
+  showPosToast('已回到上次位置 · 第 ' + (idx + 1) + ' 段（' + pct + '%）');
+  prefetchChunk(idx);
+  updateProgress();
+}
+
+function showPosToast(text){
+  $('posToastText').textContent = text;
+  $('posToast').classList.add('show');
+  clearTimeout(showPosToast._t);
+  showPosToast._t = setTimeout(hidePosToast, 6000);
+}
+function hidePosToast(){ $('posToast').classList.remove('show'); }
 
 function splitSentences(text){
   var out = [], re = /[^。！？!?；;\n]+[。！？!?；;]?/g, m;
@@ -1245,6 +1532,10 @@ function playChunk(i){
     state.playing = false;
     setPlayIcon('play');
     updateProgress();
+    // 全部念完 → 记为已读完
+    state.posDone = true;
+    state.chunkIdx = state.chunks.length - 1;
+    savePos(true);
     return;
   }
   state.chunkIdx = i;
@@ -1357,10 +1648,39 @@ $('prevBtn').addEventListener('click', function(){
   updateNav();
 });
 
+/* 滚动时记录位置（节流 2.5s 写服务端，本地立即写） */
+$('readerScroll').addEventListener('scroll', function(){
+  if (state.idx < 0 || !state.chunks.length) return;
+  if (state.scrollThrottle) return;
+  state.scrollThrottle = setTimeout(function(){
+    state.scrollThrottle = null;
+    savePos(false);
+  }, 800);
+});
+
+/* 「从头开始」按钮 */
+$('posRestart').addEventListener('click', function(){
+  hidePosToast();
+  state.posChunk = 0;
+  state.posScroll = 0;
+  state.posDone = false;
+  state.chunkIdx = -1;
+  $('readerScroll').scrollTo({ top: 0, behavior: 'smooth' });
+  var it = state.pool[state.idx];
+  if (it) writeLocalPos(it.key, 0, 0, false);
+  savePos(true);
+  updateProgress();
+  prefetchChunk(0);
+  toast('已回到开头');
+});
+
 $('closeReader').addEventListener('click', function(){
+  savePos(true);
   stopAudio();
   state.playing = false;
   $('reader').classList.add('hidden');
+  hidePosToast();
+  loadResume();          // 刷新「继续听」卡片
 });
 
 $('fsBtn').addEventListener('click', function(){

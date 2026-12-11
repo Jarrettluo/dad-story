@@ -115,10 +115,20 @@ def init_db():
             story_key TEXT NOT NULL,
             title TEXT NOT NULL,
             seen_at TEXT NOT NULL,
+            chunk INTEGER DEFAULT 0,
+            scroll REAL DEFAULT 0,
+            done INTEGER DEFAULT 0,
             PRIMARY KEY(user_id, story_key)
         );
         """
     )
+    # 老库迁移：补上阅读位置字段
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(seen)").fetchall()}
+    for name, decl in (("chunk", "INTEGER DEFAULT 0"),
+                       ("scroll", "REAL DEFAULT 0"),
+                       ("done", "INTEGER DEFAULT 0")):
+        if name not in cols:
+            conn.execute("ALTER TABLE seen ADD COLUMN %s %s" % (name, decl))
     conn.commit()
     conn.close()
 
@@ -443,16 +453,29 @@ async def api_story(key: str, request: Request):
     if not content:
         raise HTTPException(404, "内容为空")
 
+    progress = None
     user = current_user(request)
     if user:
         conn = db()
+        row = conn.execute(
+            "SELECT chunk, scroll, done FROM seen WHERE user_id=? AND story_key=?",
+            (user["id"], key),
+        ).fetchone()
+        if row:
+            progress = {"chunk": row["chunk"] or 0,
+                        "scroll": row["scroll"] or 0,
+                        "done": bool(row["done"])}
         conn.execute(
-            "INSERT OR REPLACE INTO seen (user_id, story_key, title, seen_at) VALUES (?,?,?,?)",
-            (user["id"], key, it["t"], datetime.now().isoformat(timespec="seconds")),
+            "INSERT INTO seen (user_id, story_key, title, seen_at, chunk, scroll, done) "
+            "VALUES (?,?,?,?,?,?,0) "
+            "ON CONFLICT(user_id, story_key) DO UPDATE SET "
+            "title=excluded.title, seen_at=excluded.seen_at",
+            (user["id"], key, it["t"], datetime.now().isoformat(timespec="seconds"),
+             (progress or {}).get("chunk", 0), (progress or {}).get("scroll", 0)),
         )
         conn.commit()
         conn.close()
-    return {"title": it["t"], "content": content, "n": it["n"]}
+    return {"title": it["t"], "content": content, "n": it["n"], "progress": progress}
 
 
 @app.get("/api/history")
@@ -460,11 +483,56 @@ async def api_history(request: Request):
     user = require_user(request)
     conn = db()
     rows = conn.execute(
-        "SELECT story_key, title, seen_at FROM seen WHERE user_id=? ORDER BY seen_at DESC LIMIT 30",
+        "SELECT story_key, title, seen_at, chunk, scroll, done FROM seen "
+        "WHERE user_id=? ORDER BY seen_at DESC LIMIT 30",
         (user["id"],),
     ).fetchall()
     conn.close()
     return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/progress")
+async def api_progress(request: Request):
+    """保存阅读位置：故事 key + 段落序号 + 滚动比例 + 是否读完"""
+    user = require_user(request)
+    p = await request.json()
+    key = (p.get("key") or "").strip()
+    if not key:
+        raise HTTPException(400, "缺少 key")
+    it = find_story(key)
+    if not it:
+        raise HTTPException(404, "故事不存在")
+    chunk = max(0, int(p.get("chunk") or 0))
+    scroll = min(1.0, max(0.0, float(p.get("scroll") or 0)))
+    done = 1 if p.get("done") else 0
+    conn = db()
+    conn.execute(
+        "INSERT INTO seen (user_id, story_key, title, seen_at, chunk, scroll, done) "
+        "VALUES (?,?,?,?,?,?,?) "
+        "ON CONFLICT(user_id, story_key) DO UPDATE SET "
+        "title=excluded.title, seen_at=excluded.seen_at, chunk=excluded.chunk, "
+        "scroll=excluded.scroll, done=excluded.done",
+        (user["id"], key, it["t"], datetime.now().isoformat(timespec="seconds"),
+         chunk, scroll, done),
+    )
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.get("/api/progress/{key}")
+async def api_get_progress(key: str, request: Request):
+    user = require_user(request)
+    conn = db()
+    row = conn.execute(
+        "SELECT chunk, scroll, done FROM seen WHERE user_id=? AND story_key=?",
+        (user["id"], key),
+    ).fetchone()
+    conn.close()
+    if not row:
+        return {"exists": False}
+    return {"exists": True, "chunk": row["chunk"] or 0,
+            "scroll": row["scroll"] or 0, "done": bool(row["done"])}
 
 
 # ---------------- TTS ----------------
