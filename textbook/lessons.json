@@ -1,0 +1,1 @@
+[{"key":"tb1a-0","title":"示例课文一","grade":"一年级上册","content":"这是第一条示例课文。\n\n请把你自己的课文数据放进 textbook/lessons.json。"},{"key":"tb1a-1","title":"示例课文二","grade":"一年级上册","content":"这是第二条示例课文。\n\n格式说明见 README 的「课文朗读」一节。"}]

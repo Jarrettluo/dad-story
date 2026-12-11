@@ -211,7 +211,45 @@ def story_file(f):
     return _file_cache[f]
 
 
+# ---------------- 课文库（小学语文 1-6 年级） ----------------
+TEXTBOOK_DIR = os.environ.get("DAD_TEXTBOOK_DIR") or os.path.join(BASE_DIR, "textbook")
+_tb_cache = {"index": None, "ts": 0}
+_tb_lessons = {"data": None}
+
+
+def textbook_index():
+    """返回 {"items": [...], "grades": [...]}"""
+    now = time.time()
+    if _tb_cache["index"] is not None and now - _tb_cache["ts"] < 300:
+        return _tb_cache["index"]
+    p = os.path.join(TEXTBOOK_DIR, "textbook-index.json")
+    if not os.path.exists(p):
+        _tb_cache["index"] = {"items": [], "grades": []}
+        _tb_cache["ts"] = now
+        return _tb_cache["index"]
+    data = json.load(open(p, encoding="utf-8"))
+    items = []
+    for e in data.get("lessons", []):
+        items.append({"key": e["key"], "t": e["t"], "n": e["n"],
+                      "g": e["g"], "i": e["i"], "tb": True})
+    _tb_cache["index"] = {"items": items, "grades": data.get("grades", [])}
+    _tb_cache["ts"] = now
+    return _tb_cache["index"]
+
+
+def textbook_lessons():
+    if _tb_lessons["data"] is None:
+        p = os.path.join(TEXTBOOK_DIR, "lessons.json")
+        _tb_lessons["data"] = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else []
+    return _tb_lessons["data"]
+
+
 def find_story(key):
+    if key.startswith("tb"):
+        for it in textbook_index()["items"]:
+            if it["key"] == key:
+                return it
+        return None
     for it in story_index():
         if it["key"] == key:
             return it
@@ -427,18 +465,27 @@ async def api_delete_voice(voice_id: int, request: Request):
 
 # ---------------- 故事接口 ----------------
 @app.get("/api/stories")
-async def api_stories(q: str = "", page: int = 1, size: int = 40, tab: str = "stories"):
-    items = story_index()
-    if tab == "stories":
-        items = [x for x in items if "c" not in x]
-    elif tab == "encyclopedia":
-        items = [x for x in items if "c" in x]
+async def api_stories(q: str = "", page: int = 1, size: int = 40, tab: str = "stories", grade: str = ""):
+    if tab == "textbook":
+        tb = textbook_index()
+        items = tb["items"]
+        grades = tb["grades"]
+        if grade:
+            items = [x for x in items if x["g"] == grade]
+    else:
+        items = story_index()
+        grades = []
+        if tab == "stories":
+            items = [x for x in items if "c" not in x]
+        elif tab == "encyclopedia":
+            items = [x for x in items if "c" in x]
     if q:
         ql = q.lower()
         items = [x for x in items if ql in x["t"].lower()]
     total = len(items)
     start = max((page - 1) * size, 0)
-    return {"total": total, "page": page, "size": size, "items": items[start:start + size]}
+    return {"total": total, "page": page, "size": size,
+            "items": items[start:start + size], "grades": grades}
 
 
 @app.get("/api/story/{key}")
@@ -446,10 +493,18 @@ async def api_story(key: str, request: Request):
     it = find_story(key)
     if not it:
         raise HTTPException(404, "故事不存在")
-    data = story_file(it["f"])
-    if it["i"] >= len(data):
-        raise HTTPException(404, "故事不存在")
-    content = (data[it["i"]].get("content") or "").strip()
+    if it.get("tb"):
+        lessons = textbook_lessons()
+        if it["i"] >= len(lessons):
+            raise HTTPException(404, "课文不存在")
+        title = lessons[it["i"]].get("title") or it["t"]
+        content = (lessons[it["i"]].get("content") or "").strip()
+    else:
+        data = story_file(it["f"])
+        if it["i"] >= len(data):
+            raise HTTPException(404, "故事不存在")
+        title = it["t"]
+        content = (data[it["i"]].get("content") or "").strip()
     if not content:
         raise HTTPException(404, "内容为空")
 
@@ -470,12 +525,13 @@ async def api_story(key: str, request: Request):
             "VALUES (?,?,?,?,?,?,0) "
             "ON CONFLICT(user_id, story_key) DO UPDATE SET "
             "title=excluded.title, seen_at=excluded.seen_at",
-            (user["id"], key, it["t"], datetime.now().isoformat(timespec="seconds"),
+            (user["id"], key, title, datetime.now().isoformat(timespec="seconds"),
              (progress or {}).get("chunk", 0), (progress or {}).get("scroll", 0)),
         )
         conn.commit()
         conn.close()
-    return {"title": it["t"], "content": content, "n": it["n"], "progress": progress}
+    return {"title": title, "content": content, "n": it["n"],
+            "grade": it.get("g", ""), "progress": progress}
 
 
 @app.get("/api/history")

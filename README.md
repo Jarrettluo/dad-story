@@ -10,6 +10,7 @@
 - 📖 **朗读参考文本** — 内置 8 段中国经典故事（孔融让梨、司马光砸缸等），每段约 15 秒，照着念即可
 - 🎭 **多音色管理** — 每个账号可创建多个音色并分别命名，随时切换
 - 📚 **故事库** — 支持接入任意规模的童话 / 百科语料，分类、搜索、连播
+- 📖 **课文朗读** — 可选接入小学语文课文库，按 1~6 年级上下册分组浏览朗读
 - 🔖 **继续听** — 列表页顶部自动出现「继续听」卡片，一键回到上次那篇
 - 📍 **记住读到哪** — 自动记录段落位置与滚动进度，重新打开时回到原处并提示「已回到上次位置」
 - 🔁 **智能缓存** — 相同文本 + 音色的合成结果落盘复用，不重复计费
@@ -155,13 +156,68 @@ location /dad-story/ {
 | `GET` | `/api/me` | 当前用户信息与音色列表 |
 | `POST` | `/api/voices` | 上传录音创建音色（multipart：`file`、`name`） |
 | `DELETE` | `/api/voices/{id}` | 删除音色 |
-| `GET` | `/api/stories` | 故事列表（`tab`、`page`、`size`、`q`） |
+| `GET` | `/api/stories` | 列表（`tab`=stories/encyclopedia/textbook、`grade`、`page`、`size`、`q`） |
 | `GET` | `/api/story/{key}` | 故事正文（含 `progress`：上次阅读位置） |
 | `GET` | `/api/history` | 最近 30 篇阅读记录（含进度） |
 | `POST` | `/api/progress` | 保存阅读位置（`key`、`chunk`、`scroll`、`done`） |
 | `GET` | `/api/progress/{key}` | 查询单篇进度 |
 | `POST` | `/api/tts` | 合成语音（返回 mp3，带缓存） |
 | `GET` | `/api/health` | 健康检查 |
+
+## 课文朗读（可选）
+
+第三个 tab「课文朗读」用于接入小学语文课文，按年级浏览。
+
+### 数据格式
+
+`textbook/textbook-index.json`：
+
+```json
+{
+  "lessons": [
+    { "key": "tb1a-0", "t": "课文标题", "g": "一年级上册", "i": 0, "n": 22 }
+  ],
+  "grades": [
+    { "g": "一年级上册", "n": 22 }
+  ]
+}
+```
+
+- `key` — 唯一键，必须以 `tb` 开头
+- `g` — 年级册次，显示在列表与筛选条上
+- `i` — 在 `lessons.json` 中的下标
+- `n` — 字数
+
+`textbook/lessons.json`：
+
+```json
+[
+  { "key": "tb1a-0", "title": "课文标题", "grade": "一年级上册",
+    "content": "第一段。\n\n第二段。" }
+]
+```
+
+段落之间用 `\n\n` 分隔，前端会自动分块朗读。
+
+### 导入自己的课文
+
+```bash
+python3 scripts/import_textbook.py 你的数据.json
+```
+
+脚本接受如下格式并自动生成上面两个文件：
+
+```json
+[
+  { "grade": "一年级上册", "title": "标题", "paragraphs": ["段落1", "段落2"] }
+]
+```
+
+> ⚠️ **教材正文通常有版权**。本仓库只带 2 条自造示例，不含任何教材原文。请自行确认你有权使用拟导入的内容。
+
+### 关闭课文 tab
+
+不放入 `textbook/` 数据时，该 tab 显示为空列表；若要彻底隐藏，删掉 `static/index.html` 中 `data-tab="textbook"` 的按钮即可。
 
 ## 阅读进度
 
@@ -196,6 +252,7 @@ location /dad-story/ {
 ├── static/
 │   └── index.html          # 前端单文件（约 1400 行）
 ├── stories/                # 故事数据（自带示例）
+├── textbook/               # 课文数据（自带 2 条示例）
 ├── requirements.txt
 ├── .env.example
 └── .gitignore

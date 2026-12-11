@@ -310,6 +310,25 @@ button{cursor:pointer;border:none;background:none;color:inherit}
 .story-mark.reading{color:#96693C;background:rgba(184,137,90,.13)}
 .story-mark.done{color:#7E9370;background:rgba(158,178,143,.15)}
 
+/* 年级筛选条 */
+.grade-bar{
+  display:flex;gap:7px;overflow-x:auto;padding:0 0 12px;margin:0 -18px;
+  padding-left:18px;padding-right:18px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.grade-bar::-webkit-scrollbar{display:none}
+.grade-chip{
+  flex:0 0 auto;height:31px;padding:0 13px;border-radius:16px;
+  font-size:12.5px;color:#8A7866;font-weight:500;white-space:nowrap;
+  background:rgba(255,255,255,.6);border:1px solid rgba(120,100,80,.1);
+  transition:background .16s,color .16s,border-color .16s,transform .14s;
+}
+.grade-chip:active{transform:scale(.95)}
+.grade-chip.active{
+  background:rgba(184,137,90,.14);border-color:rgba(184,137,90,.34);
+  color:#8A5F30;font-weight:600;
+}
+
 .story-list{display:flex;flex-direction:column;gap:8px}
 .story-row{
   display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;
@@ -322,6 +341,7 @@ button{cursor:pointer;border:none;background:none;color:inherit}
 .story-title{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .story-meta{font-size:11px;color:#B8A588;margin-top:2px}
 .story-cat{color:#A9855E}
+.story-grade{color:#5F4F79;font-weight:600}
 .more{
   width:100%;height:42px;margin-top:12px;border-radius:12px;
   background:rgba(150,105,60,.09);color:#8A5F30;font-size:13.5px;font-weight:600;
@@ -561,7 +581,9 @@ button{cursor:pointer;border:none;background:none;color:inherit}
     <div class="tabs">
       <button class="tab active" data-tab="stories">童话故事</button>
       <button class="tab" data-tab="encyclopedia">百科小知识</button>
+      <button class="tab" data-tab="textbook">课文朗读</button>
     </div>
+    <div class="grade-bar hidden" id="gradeBar"></div>
     <div id="storyList" class="story-list"></div>
     <button class="more hidden" id="moreBtn">加载更多</button>
   </section>
@@ -645,6 +667,8 @@ var state = {
   voices: [],
   activeVoice: null,
   tab: 'stories',
+  grade: '',
+  grades: [],
   q: '',
   page: 1,
   size: 40,
@@ -781,13 +805,14 @@ function savePos(force){
 
   if (state.saveTimer){ clearTimeout(state.saveTimer); state.saveTimer = null; }
   var doPush = function(){
-    api('/api/progress', {
+    return api('/api/progress', {
       method: 'POST',
       body: { key: it.key, chunk: chunk, scroll: scroll, done: !!state.posDone }
     }).catch(function(){ /* 离线时静默失败，本地已有 */ });
   };
-  if (force) doPush();
-  else state.saveTimer = setTimeout(doPush, 2500);
+  if (force) return doPush();
+  state.saveTimer = setTimeout(doPush, 2500);
+  return Promise.resolve();
 }
 
 function currentScrollRatio(){
@@ -1149,14 +1174,53 @@ $('uploadBtn').addEventListener('click', function(){
 function loadStories(reset){
   if (reset){ state.page = 1; state.pool = []; }
   var url = '/api/stories?tab=' + state.tab + '&page=' + state.page + '&size=' + state.size +
-            (state.q ? '&q=' + encodeURIComponent(state.q) : '');
+            (state.q ? '&q=' + encodeURIComponent(state.q) : '') +
+            (state.tab === 'textbook' && state.grade ? '&grade=' + encodeURIComponent(state.grade) : '');
   $('storyList').innerHTML = '<div class="loading-line">加载中…</div>';
   api(url).then(function(d){
     state.total = d.total;
+    if (d.grades && d.grades.length) state.grades = d.grades;
     state.pool = state.pool.concat(d.items);
+    renderGradeBar();
     renderStories();
   }).catch(function(e){
     $('storyList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+  });
+}
+
+/* 年级筛选条（仅课文 tab） */
+function renderGradeBar(){
+  var bar = $('gradeBar');
+  if (!bar) return;
+  if (state.tab !== 'textbook' || !state.grades.length){
+    bar.classList.add('hidden');
+    bar.innerHTML = '';
+    return;
+  }
+  bar.classList.remove('hidden');
+  var html = '<button class="grade-chip' + (state.grade === '' ? ' active' : '') +
+             '" data-grade="">全部</button>';
+  state.grades.forEach(function(g){
+    html += '<button class="grade-chip' + (state.grade === g.g ? ' active' : '') +
+            '" data-grade="' + esc(g.g) + '">' + esc(g.g) + '</button>';
+  });
+  bar.innerHTML = html;
+
+  // 选中的年级若在屏幕外，自动横向滚到中间（不影响页面纵向滚动）
+  var act = bar.querySelector('.grade-chip.active');
+  if (act && state.grade){
+    var target = act.offsetLeft - (bar.clientWidth - act.offsetWidth) / 2;
+    bar.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  }
+
+  bar.querySelectorAll('.grade-chip').forEach(function(b){
+    b.addEventListener('click', function(){
+      var g = b.getAttribute('data-grade');
+      if (state.grade === g) return;
+      state.grade = g;
+      loadStories(true);
+      $('reader') && $('listView').scrollIntoView && $('listView').scrollIntoView({block:'start',behavior:'smooth'});
+    });
   });
 }
 
@@ -1244,11 +1308,16 @@ function renderStories(){
   if (!state.pool.length){
     box.innerHTML = '<div class="empty">没有找到相关故事</div>';
     $('moreBtn').classList.add('hidden');
+    var emptySub = '共 0 篇';
+    if (state.q) emptySub += '（搜索：' + state.q + '）';
+    else if (state.tab === 'textbook' && state.grade) emptySub += '（' + state.grade + '）';
+    $('listSub').textContent = emptySub;
     return;
   }
   var start = (state.page - 1) * state.size;
   box.innerHTML = state.pool.map(function(x, i){
     var cat = x.c ? '<span class="story-cat">' + esc(x.c) + '</span> · ' : '';
+    if (x.g) cat = '<span class="story-grade">' + esc(x.g) + '</span> · ';
     var pg = state.progressMap[x.key];
     var mark = '';
     if (pg && pg.done){
@@ -1269,7 +1338,10 @@ function renderStories(){
   var loaded = state.pool.length;
   $('moreBtn').classList.toggle('hidden', loaded >= state.total);
   $('moreBtn').textContent = '加载更多（还有 ' + (state.total - loaded) + ' 篇）';
-  $('listSub').textContent = '共 ' + state.total + ' 篇' + (state.q ? '（搜索：' + state.q + '）' : '');
+  var sub = '共 ' + state.total + ' 篇';
+  if (state.q) sub += '（搜索：' + state.q + '）';
+  else if (state.tab === 'textbook' && state.grade) sub += '（' + state.grade + '）';
+  $('listSub').textContent = sub;
 }
 
 $('moreBtn').addEventListener('click', function(){
@@ -1281,6 +1353,9 @@ document.querySelectorAll('.tab').forEach(function(t){
   t.addEventListener('click', function(){
     if (state.tab === t.getAttribute('data-tab')) return;
     state.tab = t.getAttribute('data-tab');
+    state.grade = '';
+    state.q = '';
+    $('search').value = '';
     document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('active', x === t); });
     loadStories(true);
   });
@@ -1290,7 +1365,10 @@ var searchTimer = null;
 $('search').addEventListener('input', function(){
   clearTimeout(searchTimer);
   searchTimer = setTimeout(function(){
-    state.q = $('search').value.trim();
+    var q = $('search').value.trim();
+    // 从「有词」到「有词」的连续输入保留年级；首次搜索时清空，避免搜不到
+    if (q && !state.q && state.tab === 'textbook') state.grade = '';
+    state.q = q;
     loadStories(true);
   }, 220);
 });
@@ -1675,12 +1753,14 @@ $('posRestart').addEventListener('click', function(){
 });
 
 $('closeReader').addEventListener('click', function(){
-  savePos(true);
+  var saving = savePos(true);
   stopAudio();
   state.playing = false;
   $('reader').classList.add('hidden');
   hidePosToast();
-  loadResume();          // 刷新「继续听」卡片
+  // 等进度落盘后再刷新卡片与列表标记，避免读到旧数据
+  if (saving && saving.then) saving.then(function(){ loadResume(); });
+  else loadResume();
 });
 
 $('fsBtn').addEventListener('click', function(){
