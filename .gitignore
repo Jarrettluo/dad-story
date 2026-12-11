@@ -1,0 +1,30 @@
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+*.secret
+
+# 运行时数据（数据库、音频缓存、日志）
+data/
+*.log
+server.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# 系统 / 编辑器
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# 备份文件
+*.bak
+*.bak-*

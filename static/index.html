@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="dad-https-origin" content="">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FBF7F0">
+<title>爸爸讲故事</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,'PingFang SC','Songti SC','Noto Serif CJK SC','Source Han Serif SC','SimSun',system-ui,sans-serif;
+  color:#3B322C;background:#FBF7F0;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(58% 40% at 8% 0%, rgba(238,210,170,.36), transparent 70%),
+    radial-gradient(52% 38% at 96% 100%, rgba(186,206,222,.30), transparent 70%);}
+button,input{font-family:inherit}
+button{cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none !important}
+
+/* ---------- 通用 ---------- */
+.wrap{max-width:560px;margin:0 auto;padding:0 18px}
+.brand{display:flex;align-items:center;gap:9px}
+.brand-mark{
+  width:34px;height:34px;border-radius:11px;flex:0 0 auto;
+  background:linear-gradient(150deg,#C79A63,#A07542);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 3px 10px rgba(160,117,66,.26);
+}
+.brand-mark svg{width:19px;height:19px}
+.brand-name{font-size:16.5px;font-weight:700;letter-spacing:.6px}
+.brand-sub{font-size:9.5px;letter-spacing:2px;color:#B8A588;text-transform:uppercase;margin-top:1px}
+
+/* ---------- 登录 ---------- */
+.auth{
+  min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+  padding-top:32px;padding-bottom:48px;   /* 只改上下，保留 .wrap 的左右内边距 */
+}
+.auth-card{
+  background:rgba(255,255,255,.72);backdrop-filter:blur(14px);
+  border:1px solid rgba(120,100,80,.09);border-radius:22px;
+  padding:26px 22px;box-shadow:0 10px 34px rgba(120,95,65,.08);
+}
+.auth h1{font-size:23px;letter-spacing:1px;margin:16px 0 6px}
+.auth p.lead{font-size:13px;color:#8A7866;line-height:1.75;margin-bottom:20px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11.5px;color:#9C8B78;letter-spacing:.8px;margin-bottom:6px}
+.field input{
+  width:100%;height:44px;padding:0 14px;border-radius:12px;
+  border:1px solid rgba(120,100,80,.16);background:rgba(255,255,255,.8);
+  font-size:15px;color:#3B322C;outline:none;transition:border-color .18s,background .18s;
+}
+.field input:focus{border-color:rgba(160,117,66,.5);background:#fff}
+.btn-primary{
+  width:100%;height:46px;border-radius:13px;margin-top:6px;
+  background:linear-gradient(150deg,#B8895A,#96693C);color:#fff;
+  font-size:15px;font-weight:600;letter-spacing:1px;
+  box-shadow:0 6px 18px rgba(150,105,60,.24);
+  transition:transform .16s cubic-bezier(.34,1.4,.64,1),box-shadow .18s;
+}
+.btn-primary:active{transform:scale(.975);box-shadow:0 3px 10px rgba(150,105,60,.2)}
+.btn-primary[disabled]{opacity:.55;pointer-events:none}
+.switch-line{text-align:center;font-size:13px;color:#8A7866;margin-top:16px}
+.switch-line b{color:#96693C;font-weight:600;cursor:pointer}
+.msg{
+  font-size:12.5px;padding:9px 12px;border-radius:10px;margin-top:10px;line-height:1.6;
+  background:rgba(200,90,70,.09);color:#A34B3A;
+}
+.msg.ok{background:rgba(90,140,90,.1);color:#4F7A50}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  padding:calc(11px + env(safe-area-inset-top,0px)) 18px 11px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:rgba(251,247,240,.92);backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(120,100,80,.07);
+}
+.top-actions{display:flex;align-items:center;gap:8px}
+.pill{
+  height:32px;padding:0 13px;border-radius:16px;font-size:12.5px;
+  background:rgba(120,100,80,.07);color:#6E5D4C;
+  display:inline-flex;align-items:center;gap:6px;
+  transition:transform .16s cubic-bezier(.34,1.4,.64,1),background .16s;
+}
+.pill:active{transform:scale(.93);background:rgba(120,100,80,.15)}
+.pill.accent{background:rgba(184,137,90,.14);color:#8A5F30;font-weight:600}
+.pill svg{width:14px;height:14px;opacity:.72}
+
+/* ---------- 视图 ---------- */
+.view{padding-top:18px;padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+.view-title{font-size:19px;font-weight:700;letter-spacing:.8px;margin-bottom:5px}
+.view-sub{font-size:12.5px;color:#9C8B78;line-height:1.7;margin-bottom:18px}
+
+/* 音色卡片 */
+.voice-list{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.voice-card{
+  display:flex;align-items:center;gap:13px;padding:14px 15px;border-radius:16px;
+  background:rgba(255,255,255,.72);border:1px solid rgba(120,100,80,.08);
+  box-shadow:0 3px 12px rgba(120,95,65,.04);
+}
+.voice-ico{
+  width:40px;height:40px;border-radius:13px;flex:0 0 auto;
+  background:linear-gradient(148deg,#EBD9C0,#DCC3A0);
+  display:flex;align-items:center;justify-content:center;
+}
+.voice-ico svg{width:19px;height:19px;color:#8A5F30}
+.voice-body{flex:1;min-width:0}
+.voice-name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voice-meta{font-size:11px;color:#A99580;margin-top:2px}
+.voice-del{
+  width:32px;height:32px;border-radius:50%;flex:0 0 auto;
+  background:rgba(180,80,70,.08);color:#B2564A;
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+  transition:transform .16s,background .16s;
+}
+.voice-del:active{transform:scale(.88);background:rgba(180,80,70,.18)}
+
+/* 上传区 */
+.upload-box{
+  border:1.5px dashed rgba(160,117,66,.35);border-radius:18px;
+  padding:24px 18px;text-align:center;background:rgba(255,255,255,.5);
+}
+.upload-box.drag{background:rgba(184,137,90,.08);border-color:#B8895A}
+
+/* 录音区 */
+.rec-box{
+  border:1.5px solid rgba(160,117,66,.2);border-radius:18px;
+  padding:20px 18px 18px;text-align:center;
+  background:linear-gradient(160deg,rgba(255,255,255,.82),rgba(251,244,234,.7));
+  box-shadow:0 4px 16px rgba(120,95,65,.05);
+}
+.rec-title{font-size:14.5px;font-weight:600;margin-bottom:4px}
+.rec-hint{font-size:11.5px;color:#A99580;line-height:1.7;margin-bottom:16px}
+.rec-btn{
+  width:88px;height:88px;border-radius:50%;margin:0 auto;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(150deg,#C79066,#A4623D);color:#fff;
+  box-shadow:0 8px 22px rgba(164,98,61,.3);
+  transition:transform .16s cubic-bezier(.34,1.4,.64,1),box-shadow .2s,background .2s;
+  position:relative;
+}
+.rec-btn svg{width:34px;height:34px;position:relative;z-index:2}
+.rec-btn:active{transform:scale(.94)}
+.rec-btn.recording{
+  background:linear-gradient(150deg,#C4553F,#9E3B29);
+  box-shadow:0 8px 26px rgba(196,85,63,.4);
+}
+.rec-btn.recording::after{
+  content:'';position:absolute;inset:-8px;border-radius:50%;
+  border:2px solid rgba(196,85,63,.35);
+  animation:recPulse 1.5s ease-out infinite;
+}
+@keyframes recPulse{
+  0%{transform:scale(.92);opacity:.9}
+  70%{transform:scale(1.18);opacity:0}
+  100%{transform:scale(1.18);opacity:0}
+}
+.rec-status{font-size:12.5px;color:#8A7866;margin-top:12px;min-height:18px;line-height:1.6}
+.rec-status.live{color:#B2564A;font-weight:600}
+.rec-timer{font-variant-numeric:tabular-nums}
+.rec-wave{display:flex;justify-content:center;align-items:flex-end;gap:3px;height:26px;margin-top:10px}
+.rec-wave span{width:3px;border-radius:2px;background:rgba(196,85,63,.55);height:4px}
+.rec-wave.on span{animation:waveBounce .9s ease-in-out infinite}
+.rec-wave span.lit{background:#C4553F;height:16px}
+.rec-wave.done span{background:rgba(160,117,66,.5);height:8px}
+.rec-wave.done span.lit{background:#B8895A}
+.rec-btn.listening{background:linear-gradient(150deg,#C79066,#A4623D)}
+.rec-wave span:nth-child(2){animation-delay:.1s}
+.rec-wave span:nth-child(3){animation-delay:.2s}
+.rec-wave span:nth-child(4){animation-delay:.3s}
+.rec-wave span:nth-child(5){animation-delay:.4s}
+.rec-wave span:nth-child(6){animation-delay:.5s}
+.rec-wave span:nth-child(7){animation-delay:.6s}
+@keyframes waveBounce{
+  0%,100%{height:4px}
+  50%{height:22px}
+}
+.ref-card{
+  margin:0 0 15px;padding:12px 14px;border-radius:14px;text-align:left;
+  background:rgba(255,255,255,.66);border:1px solid rgba(160,117,66,.16);
+  transition:background .2s,border-color .2s;
+}
+.ref-card.live{background:rgba(255,252,247,.95);border-color:rgba(184,137,90,.4)}
+.ref-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ref-label{font-size:10.5px;color:#B8A588;letter-spacing:1.2px;font-weight:600}
+.ref-swap{font-size:11.5px;color:#B8895A;background:none;font-weight:600;padding:3px 0 3px 10px;letter-spacing:0}
+.ref-swap:active{opacity:.6}
+.ref-title{font-size:12.5px;font-weight:600;color:#8A5F30;margin-bottom:6px;letter-spacing:.3px}
+.ref-text{font-size:13.5px;line-height:2.05;color:#4A3F36;letter-spacing:.4px}
+
+/* 音色命名弹窗 */
+.modal-mask{position:fixed;inset:0;background:rgba(48,40,34,.42);backdrop-filter:blur(3px);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.modal-card{
+  width:100%;max-width:560px;background:#FCF8F2;border-radius:22px 22px 0 0;
+  padding:22px 20px calc(20px + env(safe-area-inset-bottom,0px));
+  box-shadow:0 -8px 30px rgba(80,60,40,.16);
+  animation:sheetUp .26s cubic-bezier(.3,1,.5,1);
+}
+@keyframes sheetUp{from{transform:translateY(46px);opacity:.5}to{transform:translateY(0);opacity:1}}
+.modal-title{font-size:16px;font-weight:700;color:#3A322C;margin-bottom:5px}
+.modal-sub{font-size:12px;color:#A99580;line-height:1.7;margin-bottom:15px}
+.modal-card input{
+  width:100%;height:46px;border-radius:13px;border:1.5px solid rgba(160,117,66,.24);
+  background:#fff;padding:0 14px;font-size:15px;color:#3A322C;outline:none;
+}
+.modal-card input:focus{border-color:#B8895A}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.modal-actions button{flex:1;height:46px;border-radius:13px;font-size:14.5px;font-weight:600}
+.rec-actions{display:flex;gap:10px;margin-top:14px}
+.rec-actions button{flex:1;height:42px;border-radius:12px;font-size:13.5px;font-weight:600}
+.btn-ghost{background:rgba(120,100,80,.08);color:#6E5D4C}
+.btn-solid{background:linear-gradient(150deg,#B8895A,#96693C);color:#fff;box-shadow:0 4px 14px rgba(150,105,60,.22)}
+.rec-actions button:active{transform:scale(.97)}
+.rec-or{
+  display:flex;align-items:center;gap:10px;margin:16px 0 4px;
+  font-size:11px;color:#BFAE96;letter-spacing:1px;
+}
+.rec-or::before,.rec-or::after{content:'';flex:1;height:1px;background:rgba(120,100,80,.12)}
+.rec-preview{width:100%;margin-top:12px}
+.upload-ico{font-size:26px;margin-bottom:8px}
+.upload-title{font-size:14.5px;font-weight:600;margin-bottom:5px}
+.upload-hint{font-size:11.5px;color:#A99580;line-height:1.7}
+.upload-box input[type=file]{display:none}
+.file-picked{font-size:12.5px;color:#8A5F30;margin-top:9px;font-weight:600}
+.tips{
+  margin-top:14px;padding:13px 15px;border-radius:14px;
+  background:rgba(184,137,90,.07);border:1px solid rgba(184,137,90,.13);
+}
+.tips h4{font-size:12px;color:#8A5F30;letter-spacing:.5px;margin-bottom:7px}
+.tips ol{margin-left:16px;font-size:11.5px;color:#8A7866;line-height:1.95}
+
+/* 故事列表 */
+.search{
+  width:100%;height:42px;padding:0 14px;border-radius:12px;margin-bottom:12px;
+  border:1px solid rgba(120,100,80,.14);background:rgba(255,255,255,.75);
+  font-size:14px;outline:none;
+}
+.search:focus{border-color:rgba(160,117,66,.45);background:#fff}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{
+  height:32px;padding:0 15px;border-radius:16px;font-size:12.5px;color:#8A7866;
+  border:1px solid rgba(120,100,80,.14);background:rgba(255,255,255,.55);
+  transition:background .16s,color .16s,border-color .16s;
+}
+.tab.active{background:#96693C;border-color:#96693C;color:#fff;font-weight:600}
+.story-list{display:flex;flex-direction:column;gap:8px}
+.story-row{
+  display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;
+  background:rgba(255,255,255,.66);border:1px solid rgba(120,100,80,.07);
+  transition:background .15s,transform .14s;
+}
+.story-row:active{background:#fff;transform:scale(.99)}
+.story-no{width:24px;font-size:11px;color:#C4B49E;text-align:right;flex:0 0 auto}
+.story-body{flex:1;min-width:0}
+.story-title{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story-meta{font-size:11px;color:#B8A588;margin-top:2px}
+.story-cat{color:#A9855E}
+.more{
+  width:100%;height:42px;margin-top:12px;border-radius:12px;
+  background:rgba(150,105,60,.09);color:#8A5F30;font-size:13.5px;font-weight:600;
+}
+.more:active{background:rgba(150,105,60,.16)}
+.empty{padding:50px 20px;text-align:center;color:#B8A588;font-size:13.5px;line-height:1.9}
+
+/* ---------- 阅读页 ---------- */
+.reader{position:fixed;inset:0;z-index:100;background:#FBF7F0;display:flex;flex-direction:column}
+.reader-top{
+  flex:0 0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;
+  display:flex;align-items:center;gap:10px;
+  background:rgba(251,247,240,.94);border-bottom:1px solid rgba(120,100,80,.07);
+}
+.ico-btn{
+  width:34px;height:34px;border-radius:50%;flex:0 0 auto;
+  background:rgba(120,100,80,.07);display:flex;align-items:center;justify-content:center;
+  transition:transform .16s,background .16s;
+}
+.ico-btn:active{transform:scale(.86);background:rgba(120,100,80,.16)}
+.ico-btn svg{width:17px;height:17px}
+.reader-title{
+  flex:1;min-width:0;font-size:14px;font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.reader-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:22px 22px 130px}
+.paper{max-width:560px;margin:0 auto}
+.paper h2{font-size:23px;line-height:1.5;text-align:center;letter-spacing:.8px;margin-bottom:7px}
+.ornament{width:32px;height:2px;border-radius:2px;background:#D9BE94;margin:0 auto 22px}
+.content{font-size:var(--fs,18px);line-height:2.05;text-align:justify;color:#4A3F38}
+.content p{margin-bottom:.55em;text-indent:2em}
+.chunk{border-radius:3px;transition:background .25s;padding:2px 1px;
+  box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.chunk.active{background:rgba(242,209,148,.4)}
+.end-mark{margin:32px 0 8px;text-align:center;color:#C9BA9F;font-size:11.5px;letter-spacing:2px}
+
+/* 播放条 */
+.player{
+  position:absolute;left:0;right:0;bottom:0;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));
+  background:rgba(251,247,240,.97);backdrop-filter:blur(12px);
+  border-top:1px solid rgba(120,100,80,.08);
+}
+.voice-chip{
+  display:flex;justify-content:center;margin-bottom:9px;
+}
+.voice-chip button{
+  height:26px;padding:0 11px;border-radius:13px;font-size:11.5px;color:#8A5F30;
+  background:rgba(184,137,90,.13);display:inline-flex;align-items:center;gap:5px;
+  transition:transform .16s,background .16s;
+}
+.voice-chip button:active{transform:scale(.94);background:rgba(184,137,90,.24)}
+.voice-chip svg{width:12px;height:12px;opacity:.6}
+.progress{position:relative;height:3px;border-radius:2px;background:rgba(120,100,80,.13);margin-bottom:12px}
+.progress-fill{height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#D9BE94,#A07542);transition:width .3s}
+.progress-dot{position:absolute;top:50%;left:0;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;
+  background:#A07542;box-shadow:0 0 0 3px rgba(160,117,66,.15);transition:left .3s;display:none}
+.progress-dot.show{display:block}
+.player-row{display:flex;align-items:center;justify-content:center;gap:26px}
+.play-btn{
+  width:58px;height:58px;border-radius:50%;color:#fff;
+  background:linear-gradient(150deg,#B8895A,#96693C);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 18px rgba(150,105,60,.28);
+  transition:transform .16s cubic-bezier(.34,1.4,.64,1);
+}
+.play-btn:active{transform:scale(.94)}
+.play-btn svg{width:24px;height:24px}
+.nav-btn{
+  width:40px;height:40px;border-radius:50%;background:rgba(120,100,80,.07);
+  display:flex;align-items:center;justify-content:center;color:#7A6552;
+  transition:transform .16s,background .16s;
+}
+.nav-btn:active{transform:scale(.88);background:rgba(120,100,80,.15)}
+.nav-btn:disabled{opacity:.3;pointer-events:none}
+.nav-btn svg{width:18px;height:18px}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(14px);
+  padding:10px 18px;border-radius:22px;font-size:13px;color:#fff;
+  background:rgba(58,50,44,.9);backdrop-filter:blur(8px);
+  opacity:0;pointer-events:none;transition:opacity .24s,transform .24s;z-index:300;
+  max-width:80vw;text-align:center;line-height:1.6;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.loading-line{padding:34px 0;text-align:center;color:#B8A588;font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- 登录 / 注册 -->
+<section id="authView" class="auth wrap">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">爸爸讲故事</div>
+      <div class="brand-sub">Dad's Voice</div>
+    </div>
+  </div>
+
+  <div class="auth-card" style="margin-top:26px">
+    <h1 id="authTitle">用爸爸的声音讲故事</h1>
+    <p class="lead">上传一段你自己的录音，我们就能把任何绘本故事，用你的声音念给孩子听。</p>
+
+    <div class="field">
+      <label>用户名</label>
+      <input id="username" type="text" autocomplete="username" placeholder="给自己起个名字">
+    </div>
+    <div class="field">
+      <label>密码</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="至少 6 位">
+    </div>
+    <button class="btn-primary" id="authBtn">登录</button>
+    <div id="authMsg" class="msg hidden"></div>
+    <div class="switch-line">
+      <span id="switchHint">还没有账号？</span>
+      <b id="switchBtn">去注册</b>
+    </div>
+  </div>
+</section>
+
+<!-- 主应用 -->
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name" style="font-size:15px">爸爸讲故事</div>
+        <div class="brand-sub" id="whoami">—</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="pill" id="navVoice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/>
+          <path d="M19 11a7 7 0 0 1-14 0M12 18v4"/>
+        </svg>
+        音色
+      </button>
+      <button class="pill" id="logoutBtn">退出</button>
+    </div>
+  </header>
+
+  <!-- 音色管理 -->
+  <section id="voiceView" class="view wrap">
+    <div class="view-title">我的音色</div>
+    <div class="view-sub">录一段 10~20 秒的话，我们会学着用你的声音讲故事（支持 3~30 秒）。</div>
+
+    <div id="voiceList" class="voice-list"></div>
+
+        <div class="https-tip hidden" id="httpsTip" style="margin-bottom:14px;padding:13px 15px;border-radius:14px;background:rgba(180,80,70,.08);border:1px solid rgba(180,80,70,.18);font-size:12.5px;line-height:1.75;color:#A34B3A">
+      <b>要用「直接读一段」，请用 HTTPS 打开</b><br>
+      手机浏览器只在加密连接下才允许录音。<br>
+      <a id="httpsJump" href="#" style="display:inline-block;margin-top:8px;padding:6px 14px;border-radius:16px;background:#A34B3A;color:#fff;text-decoration:none;font-weight:600">点这里安全打开</a>
+      <div style="margin-top:8px;color:#8A7866">也可以继续用下面的「上传录音文件」</div>
+    </div>
+
+<div class="rec-box">
+      <div class="rec-title" id="recTitle">按一下，直接读一段</div>
+      <div class="rec-hint" id="recHint">按下后开始录音，读 10~20 秒再按一下结束</div>
+
+      <div class="ref-card" id="refCard">
+        <div class="ref-head">
+          <span class="ref-label">照着念这段</span>
+          <button class="ref-swap" id="refSwap">换一段</button>
+        </div>
+        <div class="ref-title" id="refTitle"></div>
+        <div class="ref-text" id="refText"></div>
+      </div>
+
+      <button class="rec-btn" id="recBtn">
+        <svg id="recIconMic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/>
+          <path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v4"/>
+        </svg>
+        <svg id="recIconStop" style="display:none" viewBox="0 0 24 24" fill="none">
+          <rect x="8" y="8" width="8" height="8" rx="2" fill="#fff"/>
+        </svg>
+        <svg id="recIconPlay" style="display:none" viewBox="0 0 24 24" fill="none">
+          <path d="M9 6.5v11l9-5.5-9-5.5z" fill="#fff"/>
+        </svg>
+        <svg id="recIconPause2" style="display:none" viewBox="0 0 24 24" fill="none">
+          <rect x="9" y="7" width="3" height="10" rx="1.2" fill="#fff"/>
+          <rect x="14" y="7" width="3" height="10" rx="1.2" fill="#fff"/>
+        </svg>
+      </button>
+
+      <div class="rec-wave" id="recWave">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="rec-status" id="recStatus">点一下开始录音</div>
+
+      <div class="rec-actions hidden" id="recActions">
+        <button class="btn-ghost" id="recRedo">重录</button>
+        <button class="btn-solid" id="recUse">用这段声音</button>
+      </div>
+      <audio id="recPreview" playsinline style="display:none"></audio>
+    </div>
+
+    <div class="rec-or">或者上传已有录音</div>
+
+    <div class="upload-box" id="uploadBox">
+      <div class="upload-ico">📁</div>
+      <div class="upload-title" id="uploadTitle">点击选择录音文件</div>
+      <div class="upload-hint">支持 m4a / mp3 / wav，10MB 以内，3~30 秒</div>
+      <div class="file-picked hidden" id="filePicked"></div>
+      <input type="file" id="fileInput" accept="audio/*">
+    </div>
+    <button class="btn-primary hidden" id="uploadBtn" style="margin-top:12px">开始克隆我的声音</button>
+
+    <div class="tips">
+      <h4>怎样录效果最好</h4>
+      <ol>
+        <li>找个安静房间，关掉风扇和电视</li>
+        <li>手机离嘴 15~20 厘米，正常音量说话</li>
+        <li>随便念一段话即可，不用刻意播音腔</li>
+        <li>日常说话的语气，孩子听着最亲切</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 故事列表 -->
+  <section id="listView" class="view wrap hidden">
+    <div class="view-title">选一个故事</div>
+    <div class="view-sub" id="listSub">挑好故事，点开就能听</div>
+    <input class="search" id="search" type="search" placeholder="搜索故事名字…">
+    <div class="tabs">
+      <button class="tab active" data-tab="stories">童话故事</button>
+      <button class="tab" data-tab="encyclopedia">百科小知识</button>
+    </div>
+    <div id="storyList" class="story-list"></div>
+    <button class="more hidden" id="moreBtn">加载更多</button>
+  </section>
+
+  <!-- 阅读页 -->
+  <div id="reader" class="reader hidden">
+    <div class="reader-top">
+      <button class="ico-btn" id="closeReader">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="#3B322C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="reader-title" id="readerTitle"></div>
+      <button class="ico-btn" id="fsBtn" style="font-size:12px;font-weight:600">A</button>
+    </div>
+    <div class="reader-scroll" id="readerScroll">
+      <div class="paper">
+        <h2 id="paperTitle"></h2>
+        <div class="ornament"></div>
+        <div class="content" id="paperContent"></div>
+        <div class="end-mark">— 完 —</div>
+      </div>
+    </div>
+    <div class="player">
+      <div class="voice-chip">
+        <button id="voiceChip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/>
+            <path d="M19 11a7 7 0 0 1-14 0M12 18v4"/>
+          </svg>
+          <span id="voiceChipText">未选择音色</span>
+        </button>
+      </div>
+      <div class="progress">
+        <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-dot" id="progressDot"></div>
+      </div>
+      <div class="player-row">
+        <button class="nav-btn" id="prevBtn">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="play-btn" id="playBtn">
+          <svg id="iconPlay" viewBox="0 0 24 24" fill="none"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="#fff"/></svg>
+          <svg id="iconPause" style="display:none" viewBox="0 0 24 24" fill="none"><rect x="7" y="5" width="3.6" height="14" rx="1.2" fill="#fff"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2" fill="#fff"/></svg>
+          <svg id="iconStop" style="display:none" viewBox="0 0 24 24" fill="none"><rect x="7" y="7" width="10" height="10" rx="2" fill="#fff"/></svg>
+        </button>
+        <button class="nav-btn" id="nextBtn">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 音色命名弹窗 -->
+<div id="nameModal" class="modal-mask hidden">
+  <div class="modal-card">
+    <div class="modal-title">给这个音色起个名字</div>
+    <div class="modal-sub">方便以后区分，比如「爸爸」「妈妈」「爷爷」</div>
+    <input id="voiceNameInput" type="text" maxlength="12" placeholder="爸爸的声音" autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn-ghost" id="nameCancel">取消</button>
+      <button class="btn-solid" id="nameOk">开始克隆</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var API = '/dad-story';   // 服务挂在 /dad-story/ 路径下
+var $ = function(id){ return document.getElementById(id); };
+
+var state = {
+  me: null,
+  isRegister: false,
+  voices: [],
+  activeVoice: null,
+  tab: 'stories',
+  q: '',
+  page: 1,
+  size: 40,
+  total: 0,
+  pool: [],
+  idx: -1,
+  chunks: [],
+  chunkEls: [],
+  chunkIdx: -1,
+  prefetch: {},
+  playing: false,
+  fontSize: parseInt(localStorage.getItem('ds:fs')||'18',10)
+};
+
+/* ---------- 工具 ---------- */
+function toast(msg, ms){
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function api(path, opts){
+  opts = opts || {};
+  opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+  if (opts.body && typeof opts.body !== 'string') opts.body = JSON.stringify(opts.body);
+  return fetch(API + path, opts).then(function(r){
+    return r.text().then(function(txt){
+      var data = null;
+      try { data = txt ? JSON.parse(txt) : null; } catch(e){}
+      if (!r.ok) throw new Error((data && data.detail) || ('请求失败 ' + r.status));
+      return data;
+    });
+  });
+}
+
+/* ---------- 登录 ---------- */
+function showAuth(){
+  $('appView').classList.add('hidden');
+  $('authView').classList.remove('hidden');
+}
+function showApp(){
+  $('authView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  $('whoami').textContent = state.me.username;
+
+  // 已有音色 → 直接进故事列表；没有音色 → 才进录音/上传页
+  if (state.voices && state.voices.length){
+    if (!state.activeVoice) state.activeVoice = state.voices[0];
+    renderVoiceChip();
+    showView('list');
+  } else {
+    renderVoices();
+    showView('voice');
+  }
+}
+
+$('switchBtn').addEventListener('click', function(){
+  state.isRegister = !state.isRegister;
+  $('authTitle').textContent = state.isRegister ? '创建账号' : '用爸爸的声音讲故事';
+  $('authBtn').textContent = state.isRegister ? '注册并开始' : '登录';
+  $('switchHint').textContent = state.isRegister ? '已经有账号了？' : '还没有账号？';
+  $('switchBtn').textContent = state.isRegister ? '去登录' : '去注册';
+  $('authMsg').classList.add('hidden');
+});
+
+$('authBtn').addEventListener('click', function(){
+  var btn = $('authBtn');
+  var username = $('username').value.trim();
+  var password = $('password').value;
+  var msg = $('authMsg');
+  if (!username || !password){ msg.textContent='用户名和密码都要填哦'; msg.className='msg'; return; }
+  btn.disabled = true;
+  api(state.isRegister ? '/api/register' : '/api/login', {
+    method: 'POST', body: { username: username, password: password }
+  }).then(function(){
+    return api('/api/me');
+  }).then(function(me){
+    state.me = me;
+    state.voices = me.voices || [];
+    if (state.voices.length) state.activeVoice = state.voices[0];
+    showApp();
+  }).catch(function(e){
+    msg.textContent = e.message; msg.className = 'msg';
+  }).finally(function(){ btn.disabled = false; });
+});
+
+$('logoutBtn').addEventListener('click', function(){
+  api('/api/logout', {method:'POST'}).then(function(){
+    state.me = null; state.voices = [];
+    showAuth();
+  });
+});
+
+/* ---------- 导航 ---------- */
+function showView(name){
+  $('voiceView').classList.toggle('hidden', name !== 'voice');
+  $('listView').classList.toggle('hidden', name !== 'list');
+  if (name === 'list') loadStories(true);
+}
+$('navVoice').addEventListener('click', function(){ renderVoices(); showView('voice'); });
+
+/* ---------- 音色 ---------- */
+function renderVoices(){
+  var box = $('voiceList');
+  if (!state.voices.length){
+    box.innerHTML = '<div class="empty" style="padding:26px 10px">还没有音色<br>上传一段录音就能开始</div>';
+    return;
+  }
+  box.innerHTML = state.voices.map(function(v){
+    return '<div class="voice-card">' +
+      '<div class="voice-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4"/></svg></div>' +
+      '<div class="voice-body"><div class="voice-name">' + esc(v.name) + '</div>' +
+      '<div class="voice-meta">' + (v.created_at || '').slice(0,10) + '</div></div>' +
+      '<button class="voice-del" data-id="' + v.id + '">✕</button>' +
+      '</div>';
+  }).join('');
+  box.querySelectorAll('.voice-del').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-id');
+      if (!confirm('确定删除这个音色吗？')) return;
+      api('/api/voices/' + id, {method:'DELETE'}).then(function(){
+        state.voices = state.voices.filter(function(v){ return String(v.id) !== String(id); });
+        if (state.activeVoice && String(state.activeVoice.id) === String(id)) {
+          state.activeVoice = state.voices[0] || null;
+        }
+        renderVoices(); renderVoiceChip(); toast('已删除');
+      }).catch(function(e){ toast(e.message); });
+    });
+  });
+}
+
+/* ---------- 朗读参考文本（中国经典故事，约 15 秒） ---------- */
+var REF_TEXTS = [
+  { t:'孔融让梨', c:'东汉末年，有个孩子叫孔融。他四岁的时候，家里买了一盘梨。孔融挑了最小的一个，把大的都留给哥哥和弟弟。父亲问他为什么，他说：我年纪小，应该拿小的。' },
+  { t:'司马光砸缸', c:'古时候有个孩子叫司马光。有一天，他和小伙伴在院子里玩，一个小孩不小心掉进了水缸。别的小朋友都吓跑了，司马光却搬起一块大石头，用力砸破水缸，水哗哗地流出来，小孩得救了。' },
+  { t:'曹冲称象', c:'三国的时候，有人送给曹操一头大象。大家都想知道大象到底有多重，可是没有那么大的秤。曹操的儿子曹冲说：把大象牵到船上，看水到什么位置，再装上石头，称一称石头就知道了。' },
+  { t:'凿壁偷光', c:'西汉有个孩子叫匡衡，家里很穷，晚上点不起灯。他发现墙缝里透出邻居家的光，就把墙缝凿大一点，借着这点光读书。后来，他成了很有学问的人。' },
+  { t:'铁杵磨针', c:'李白小时候不爱读书。有一天，他看见一位老婆婆在河边磨一根铁棒。李白问她在做什么，老婆婆说：我要把它磨成一根绣花针。李白很受感动，从此认真读书。' },
+  { t:'闻鸡起舞', c:'东晋的时候，祖逖和刘琨是好朋友。他们住在一起，半夜听到鸡叫，祖逖就把刘琨叫醒，说：这是催我们起床练剑的声音啊。两个人从此每天早早起来练武。' },
+  { t:'孟母三迁', c:'孟子小的时候，家住在墓地旁边，他就学着别人办丧事。孟母觉得这样不好，就搬到集市旁边，孟子又学商人叫卖。最后孟母搬到学堂旁边，孟子才开始认真读书。' },
+  { t:'愚公移山', c:'古时候有位老人叫愚公，他家门前有两座大山，出门很不方便。愚公就带着儿子们挖山，一天一天不停。有人笑他傻，他说：我挖不完，还有儿子，儿子还有孙子，山总会被挖平的。' }
+];
+var refIdx = 0;
+
+function showRef(i){
+  refIdx = ((i % REF_TEXTS.length) + REF_TEXTS.length) % REF_TEXTS.length;
+  $('refTitle').textContent = '《' + REF_TEXTS[refIdx].t + '》';
+  $('refText').textContent = REF_TEXTS[refIdx].c;
+}
+showRef(0);
+
+$('refSwap').addEventListener('click', function(e){
+  e.stopPropagation();
+  showRef(refIdx + 1);
+});
+
+/* ---------- 网页内直接录音 ---------- */
+var recMedia = null, recChunks = [], recStart = 0, recTimer = null, recBlob = null, recStream = null, recDuration = 0;
+
+/* HTTPS 跳转链接：优先用 meta 里配置的固定地址，否则按当前域名推导 */
+(function(){
+  var a = $('httpsJump');
+  if (!a) return;
+  var meta = document.querySelector('meta[name="dad-https-origin"]');
+  var fixed = meta && meta.getAttribute('content');
+  if (fixed){ a.href = fixed; return; }
+  a.href = 'https://' + location.host + location.pathname + location.search;
+})();
+
+function recSupported(){
+  return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+}
+
+function pickMime(){
+  var cands = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+  for (var i=0;i<cands.length;i++){
+    if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(cands[i])) return cands[i];
+  }
+  return '';
+}
+
+function fmtSec(n){ return n.toFixed(1) + 's'; }
+
+function showRecIcon(which){
+  ['recIconMic','recIconStop','recIconPlay','recIconPause2'].forEach(function(id){
+    $(id).style.display = (id === which) ? '' : 'none';
+  });
+}
+
+function resetWave(){
+  $('recWave').classList.remove('on','done');
+  $('recWave').querySelectorAll('span').forEach(function(sp){ sp.classList.remove('lit'); });
+}
+
+function resetRecUI(){
+  $('recBtn').classList.remove('recording');
+  showRecIcon('recIconMic');
+  resetWave();
+  $('recActions').classList.add('hidden');
+  $('recPreview').pause();
+  $('recPreview').removeAttribute('src');
+  $('recTitle').textContent = '按一下，直接读一段';
+  $('recHint').textContent = '按下后开始录音，照着参考文本念满 10~20 秒';
+  $('refCard').classList.remove('live');
+}
+
+function stopStream(){
+  if (recStream){ recStream.getTracks().forEach(function(t){ t.stop(); }); recStream = null; }
+}
+
+function startRec(){
+  if (!recSupported()){
+    toast('这个浏览器不支持录音，请改用上传文件', 3000);
+    return;
+  }
+  if (!window.isSecureContext){
+    toast('录音需要 HTTPS 打开本页，请用 https 地址访问', 3600);
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true } })
+    .then(function(stream){
+      recStream = stream;
+      var mime = pickMime();
+      recMedia = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      recChunks = [];
+      recMedia.ondataavailable = function(e){ if (e.data && e.data.size) recChunks.push(e.data); };
+      recMedia.onstop = function(){
+        var type = recMedia.mimeType || mime || 'audio/webm';
+        recBlob = new Blob(recChunks, { type: type });
+        stopStream();
+        clearInterval(recTimer);
+        $('recWave').classList.remove('on');
+        $('recBtn').classList.remove('recording');
+        var dur = (Date.now() - recStart) / 1000;
+        if (dur < 3){
+          showRecIcon('recIconMic');
+          resetWave();
+          $('recStatus').textContent = '太短了（' + fmtSec(dur) + '），再读长一点';
+          $('recStatus').classList.remove('live');
+          recBlob = null;
+          return;
+        }
+        recDuration = dur;
+        $('recStatus').textContent = '录好了 · ' + fmtSec(dur);
+        $('recStatus').classList.remove('live');
+        $('recTitle').textContent = '听听看，满意吗？';
+        $('recHint').textContent = '点中间按钮试听，不满意可以重录';
+        $('refCard').classList.remove('live');
+
+        // 中间按钮变成「试听播放」
+        showRecIcon('recIconPlay');
+        $('recWave').classList.add('done');
+
+        var pv = $('recPreview');
+        pv.src = URL.createObjectURL(recBlob);
+        pv.currentTime = 0;
+        $('recActions').classList.remove('hidden');
+      };
+      recMedia.start();
+      recStart = Date.now();
+      $('recBtn').classList.add('recording');
+      $('recIconMic').style.display = 'none';
+      $('recIconStop').style.display = '';
+      $('recWave').classList.add('on');
+      $('recStatus').classList.add('live');
+      $('recActions').classList.add('hidden');
+      $('recPreview').classList.add('hidden');
+      $('recTitle').textContent = '正在录音…';
+      $('recHint').textContent = '照着下面这段念，读完再点一下停止';
+      $('refCard').classList.add('live');
+      recTimer = setInterval(function(){
+        var d = (Date.now() - recStart) / 1000;
+        $('recStatus').innerHTML = '<span class="rec-timer">' + fmtSec(d) + '</span> · 再点一下结束';
+        if (d >= 30){
+          if (recMedia && recMedia.state === 'recording') recMedia.stop();
+          toast('已到 30 秒上限，自动停止', 2600);
+        }
+      }, 100);
+    })
+    .catch(function(err){
+      console.error(err);
+      var m = '无法打开麦克风';
+      if (err && err.name === 'NotAllowedError') m = '麦克风权限被拒绝，请在浏览器设置里允许';
+      else if (err && err.name === 'NotFoundError') m = '没找到麦克风设备';
+      toast(m, 3600);
+      resetRecUI();
+    });
+}
+
+function stopRec(){
+  if (recMedia && recMedia.state === 'recording') recMedia.stop();
+  else stopStream();
+}
+
+$('recBtn').addEventListener('click', function(){
+  // 录音中 → 停止
+  if (recMedia && recMedia.state === 'recording'){ stopRec(); return; }
+  // 已录好 → 试听播放 / 暂停
+  if (recBlob){
+    var pv = $('recPreview');
+    if (pv.paused){ pv.play(); } else { pv.pause(); }
+    return;
+  }
+  startRec();
+});
+
+/* 试听：播放状态联动图标与波形进度 */
+(function(){
+  var pv = $('recPreview');
+  var wave = $('recWave');
+
+  function lightWave(){
+    if (!pv.duration || !wave) return;
+    var spans = wave.querySelectorAll('span');
+    var pct = Math.min(pv.currentTime / pv.duration, 1);
+    var lit = Math.round(pct * spans.length);
+    spans.forEach(function(sp, i){ sp.classList.toggle('lit', i < lit); });
+  }
+
+  pv.addEventListener('play', function(){
+    showRecIcon('recIconPause2');
+    $('recHint').textContent = '正在试听…';
+    $('recBtn').classList.add('listening');
+  });
+  pv.addEventListener('pause', function(){
+    if (pv.ended) return;
+    showRecIcon('recIconPlay');
+    $('recHint').textContent = '点中间按钮试听，不满意可以重录';
+    $('recBtn').classList.remove('listening');
+  });
+  pv.addEventListener('timeupdate', lightWave);
+  pv.addEventListener('ended', function(){
+    showRecIcon('recIconPlay');
+    $('recBtn').classList.remove('listening');
+    $('recHint').textContent = '点中间按钮试听，不满意可以重录';
+    wave.querySelectorAll('span').forEach(function(sp){ sp.classList.remove('lit'); });
+  });
+})();
+
+$('recRedo').addEventListener('click', function(){
+  recBlob = null;
+  recDuration = 0;
+  resetRecUI();
+  $('recStatus').textContent = '点一下开始录音';
+  $('recStatus').classList.remove('live');
+});
+
+$('recUse').addEventListener('click', function(){
+  if (!recBlob){ toast('还没有录音'); return; }
+  var ext = (recBlob.type.indexOf('mp4') >= 0) ? 'm4a' : 'webm';
+  var f = new File([recBlob], 'recording.' + ext, { type: recBlob.type });
+  askVoiceName(function(name){ uploadVoice(f, name); });
+});
+
+/* ---------- 音色命名弹窗 ---------- */
+var pendingName = null;
+function askVoiceName(cb){
+  pendingName = cb;
+  var inp = $('voiceNameInput');
+  inp.value = '';
+  $('nameModal').classList.remove('hidden');
+  setTimeout(function(){ inp.focus(); }, 220);
+}
+function closeNameModal(){ $('nameModal').classList.add('hidden'); pendingName = null; }
+
+$('nameCancel').addEventListener('click', closeNameModal);
+$('nameModal').addEventListener('click', function(e){
+  if (e.target === $('nameModal')) closeNameModal();
+});
+$('nameOk').addEventListener('click', function(){
+  var v = ($('voiceNameInput').value || '').trim();
+  if (!v){ v = '爸爸的声音'; }
+  if (v.length > 12) v = v.slice(0, 12);
+  var cb = pendingName;
+  $('nameModal').classList.add('hidden');
+  pendingName = null;
+  if (cb) cb(v);
+});
+$('voiceNameInput').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); $('nameOk').click(); }
+});
+
+var pickedFile = null;
+$('uploadBox').addEventListener('click', function(){ $('fileInput').click(); });
+$('fileInput').addEventListener('change', function(e){
+  var f = e.target.files[0];
+  if (!f) return;
+  pickedFile = f;
+  var mb = (f.size/1048576).toFixed(1);
+  $('filePicked').textContent = '已选择：' + f.name + '（' + mb + 'MB）';
+  $('filePicked').classList.remove('hidden');
+  $('uploadBtn').classList.remove('hidden');
+});
+function uploadVoice(file, voiceName){
+  var btn = $('uploadBtn');
+  var recUseBtn = $('recUse');
+  btn.disabled = true; recUseBtn.disabled = true;
+  var oldTxt = btn.textContent;
+  btn.textContent = '正在学习你的声音…';
+  recUseBtn.textContent = '正在学习…';
+  var fd = new FormData();
+  fd.append('file', file);
+  fd.append('name', voiceName || '爸爸的声音');
+  fetch(API + '/api/voices', { method:'POST', body: fd })
+    .then(function(r){
+      return r.text().then(function(txt){
+        var d = null; try { d = txt ? JSON.parse(txt) : null; } catch(e){}
+        if (!r.ok) throw new Error((d && d.detail) || ('上传失败 ' + r.status));
+        return d;
+      });
+    })
+    .then(function(d){
+      toast('音色已生成：' + d.name);
+      pickedFile = null;
+      $('filePicked').classList.add('hidden');
+      $('uploadBtn').classList.add('hidden');
+      $('fileInput').value = '';
+      return api('/api/me');
+    })
+    .then(function(me){
+      state.voices = me.voices || [];
+      state.activeVoice = state.voices[state.voices.length - 1] || null;
+      renderVoices(); renderVoiceChip();
+      setTimeout(function(){ showView('list'); }, 700);
+    })
+    .catch(function(e){ toast(e.message, 3200); })
+    .finally(function(){
+      btn.disabled = false;
+      recUseBtn.disabled = false;
+      btn.textContent = oldTxt || '开始克隆我的声音';
+      recUseBtn.textContent = '用这段声音';
+    });
+}
+
+$('uploadBtn').addEventListener('click', function(){
+  if (!pickedFile) return;
+  askVoiceName(function(name){ uploadVoice(pickedFile, name); });
+});
+
+/* ---------- 故事列表 ---------- */
+function loadStories(reset){
+  if (reset){ state.page = 1; state.pool = []; }
+  var url = '/api/stories?tab=' + state.tab + '&page=' + state.page + '&size=' + state.size +
+            (state.q ? '&q=' + encodeURIComponent(state.q) : '');
+  $('storyList').innerHTML = '<div class="loading-line">加载中…</div>';
+  api(url).then(function(d){
+    state.total = d.total;
+    state.pool = state.pool.concat(d.items);
+    renderStories();
+  }).catch(function(e){
+    $('storyList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+  });
+}
+
+function renderStories(){
+  var box = $('storyList');
+  if (!state.pool.length){
+    box.innerHTML = '<div class="empty">没有找到相关故事</div>';
+    $('moreBtn').classList.add('hidden');
+    return;
+  }
+  var start = (state.page - 1) * state.size;
+  box.innerHTML = state.pool.map(function(x, i){
+    var cat = x.c ? '<span class="story-cat">' + esc(x.c) + '</span> · ' : '';
+    return '<div class="story-row" data-key="' + x.key + '" data-i="' + i + '">' +
+      '<span class="story-no">' + (start + i + 1) + '</span>' +
+      '<div class="story-body"><div class="story-title">' + esc(x.t) + '</div>' +
+      '<div class="story-meta">' + cat + x.n + ' 字</div></div></div>';
+  }).join('');
+  box.querySelectorAll('.story-row').forEach(function(row){
+    row.addEventListener('click', function(){
+      openStory(parseInt(row.getAttribute('data-i'), 10));
+    });
+  });
+  var loaded = state.pool.length;
+  $('moreBtn').classList.toggle('hidden', loaded >= state.total);
+  $('moreBtn').textContent = '加载更多（还有 ' + (state.total - loaded) + ' 篇）';
+  $('listSub').textContent = '共 ' + state.total + ' 篇' + (state.q ? '（搜索：' + state.q + '）' : '');
+}
+
+$('moreBtn').addEventListener('click', function(){
+  state.page++;
+  loadStories(false);
+});
+
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    if (state.tab === t.getAttribute('data-tab')) return;
+    state.tab = t.getAttribute('data-tab');
+    document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('active', x === t); });
+    loadStories(true);
+  });
+});
+
+var searchTimer = null;
+$('search').addEventListener('input', function(){
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(function(){
+    state.q = $('search').value.trim();
+    loadStories(true);
+  }, 220);
+});
+
+/* ---------- 阅读 ---------- */
+function openStory(poolIdx){
+  var item = state.pool[poolIdx];
+  if (!item) return;
+  if (!state.activeVoice){
+    toast('先上传一个音色吧');
+    showView('voice'); renderVoices();
+    return;
+  }
+  state.idx = poolIdx;
+  state.chunkIdx = -1;
+  state.chunks = [];
+  state.chunkEls = [];
+  state.prefetch = {};
+  stopAudio(); state.playing = false;
+  setPlayIcon('play');
+  $('reader').classList.remove('hidden');
+  $('readerTitle').textContent = item.t;
+  $('paperTitle').textContent = item.t;
+  $('paperContent').innerHTML = '<div class="loading-line">正在打开…</div>';
+  $('readerScroll').scrollTop = 0;
+  $('progressFill').style.width = '0%';
+  $('progressDot').classList.remove('show');
+  updateNav();
+
+  api('/api/story/' + item.key).then(function(d){
+    renderContent(d.content);
+    prefetchChunk(0);
+  }).catch(function(e){
+    $('paperContent').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+  });
+}
+
+function splitSentences(text){
+  var out = [], re = /[^。！？!?；;\n]+[。！？!?；;]?/g, m;
+  while ((m = re.exec(text)) !== null){ if (m[0].trim()) out.push(m[0]); }
+  return out.length ? out : [text];
+}
+
+function renderContent(raw){
+  var text = String(raw).replace(/\u3000/g,' ').replace(/\r/g,'');
+  var paras = text.split(/\n+/).map(function(p){ return p.trim(); }).filter(Boolean);
+  if (!paras.length) paras = [text];
+
+  var chunks = [], paraChunks = [], isFirst = true;
+  paras.forEach(function(p){
+    var sents = splitSentences(p), buf = '', local = [];
+    sents.forEach(function(sn){
+      var limit = isFirst ? 70 : 170;
+      if ((buf + sn).length > limit && buf){ local.push(buf); chunks.push(buf); buf=''; isFirst=false; }
+      buf += sn;
+    });
+    if (buf){ local.push(buf); chunks.push(buf); isFirst=false; }
+    paraChunks.push(local);
+  });
+  if (!chunks.length){ chunks=[paras.join('')]; paraChunks=[[chunks[0]]]; }
+
+  state.chunks = chunks;
+  state.chunkEls = [];
+  state.chunkIdx = -1;
+
+  var paper = $('paperContent');
+  paper.innerHTML = '';
+  var gi = 0;
+  paraChunks.forEach(function(local){
+    var pEl = document.createElement('p');
+    local.forEach(function(txt){
+      var span = document.createElement('span');
+      span.className = 'chunk';
+      span.setAttribute('data-c', String(gi));
+      span.textContent = txt;
+      pEl.appendChild(span);
+      state.chunkEls.push(span);
+      gi++;
+    });
+    paper.appendChild(pEl);
+  });
+  paper.querySelectorAll('.chunk').forEach(function(el){
+    el.addEventListener('click', function(){
+      jumpTo(parseInt(el.getAttribute('data-c'),10), true);
+    });
+  });
+  updateProgress();
+}
+
+/* ---------- 播放 ---------- */
+var playerEl = null, playToken = 0;
+function getPlayer(){
+  if (!playerEl){
+    playerEl = new Audio();
+    playerEl.preload = 'auto';
+    playerEl.setAttribute('playsinline','');
+    playerEl.setAttribute('webkit-playsinline','');
+  }
+  return playerEl;
+}
+
+function synthesize(text){
+  return fetch(API + '/api/tts', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      text: text,
+      voice_id: state.activeVoice ? state.activeVoice.id : null
+    })
+  }).then(function(r){
+    if (!r.ok){
+      return r.text().then(function(t){
+        var d=null; try{ d=JSON.parse(t);}catch(e){}
+        throw new Error((d && d.detail) || ('合成失败 ' + r.status));
+      });
+    }
+    return r.blob();
+  }).then(function(b){ return URL.createObjectURL(b); });
+}
+
+function prefetchChunk(i){
+  if (i < 0 || i >= state.chunks.length) return;
+  if (state.prefetch[i]) return;
+  var k = i;
+  state.prefetch[i] = synthesize(state.chunks[i]).catch(function(){ delete state.prefetch[k]; return null; });
+}
+
+function setPlayIcon(mode){
+  $('iconPlay').style.display  = mode === 'play'  ? '' : 'none';
+  $('iconPause').style.display = mode === 'pause' ? '' : 'none';
+  $('iconStop').style.display  = mode === 'stop'  ? '' : 'none';
+}
+
+function updateProgress(){
+  if (!state.chunks.length){ $('progressFill').style.width='0%'; return; }
+  var i = state.chunkIdx < 0 ? 0 : state.chunkIdx;
+  var pct = Math.round(((i+1)/state.chunks.length)*100);
+  $('progressFill').style.width = pct + '%';
+  var dot = $('progressDot');
+  dot.style.left = pct + '%';
+  dot.classList.toggle('show', state.chunkIdx >= 0);
+}
+
+function highlight(i){
+  state.chunkEls.forEach(function(el,k){ el.classList.toggle('active', k === i); });
+  var el = state.chunkEls[i];
+  if (el){
+    var r = el.getBoundingClientRect(), vh = window.innerHeight;
+    if (r.top < 110 || r.bottom > vh - 150){
+      $('readerScroll').scrollTo({ top: $('readerScroll').scrollTop + r.top - 150, behavior:'smooth' });
+    }
+  }
+}
+
+var errorCount = 0;
+function playChunk(i){
+  if (i >= state.chunks.length){
+    state.playing = false;
+    setPlayIcon('play');
+    updateProgress();
+    return;
+  }
+  state.chunkIdx = i;
+  highlight(i);
+  updateProgress();
+
+  var p = state.prefetch[i] || synthesize(state.chunks[i]);
+  state.prefetch[i] = p;
+  var token = ++playToken;
+  p.then(function(url){
+    if (!url) throw new Error('empty');
+    if (state.chunkIdx !== i || token !== playToken) return;
+    delete state.prefetch[i];
+
+    var audio = getPlayer();
+    audio.onended = function(){
+      if (token !== playToken) return;
+      try { URL.revokeObjectURL(url); } catch(e){}
+      playChunk(i + 1);
+    };
+    audio.onerror = function(){ if (token === playToken) retry(i); };
+    audio.src = url;
+    state.playing = true;
+    setPlayIcon('pause');
+    var pr = audio.play();
+    if (pr && pr.catch){
+      pr.catch(function(err){
+        if (token !== playToken) return;
+        if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')){
+          state.playing = false;
+          setPlayIcon('play');
+          toast('点一下播放键继续');
+        } else { retry(i); }
+      });
+    }
+    prefetchChunk(i+1);
+    prefetchChunk(i+2);
+  }).catch(function(e){
+    if (state.chunkIdx !== i || token !== playToken) return;
+    console.error(e);
+    retry(i, e.message);
+  });
+}
+
+function retry(i, msg){
+  errorCount++;
+  if (errorCount <= 2){
+    state.prefetch = {};
+    setTimeout(function(){ playChunk(i); }, 700);
+  } else {
+    state.playing = false;
+    setPlayIcon('play');
+    errorCount = 0;
+    toast(msg || '朗读暂不可用，请稍后重试', 3000);
+  }
+}
+
+function stopAudio(){
+  playToken++;
+  if (playerEl){
+    playerEl.onended = null;
+    playerEl.onerror = null;
+    try { playerEl.pause(); } catch(e){}
+    try { playerEl.removeAttribute('src'); playerEl.load(); } catch(e){}
+  }
+}
+
+function togglePlay(){
+  if (!state.chunks.length) return;
+  if (state.playing){
+    if (playerEl) playerEl.pause();
+    state.playing = false;
+    setPlayIcon('play');
+    return;
+  }
+  if (playerEl && playerEl.paused && state.chunkIdx >= 0 && playerEl.src){
+    state.playing = true;
+    setPlayIcon('pause');
+    playerEl.play();
+    return;
+  }
+  errorCount = 0;
+  playChunk(Math.max(state.chunkIdx, 0));
+}
+
+function jumpTo(i, play){
+  stopAudio();
+  state.playing = false;
+  state.chunkIdx = i;
+  highlight(i);
+  updateProgress();
+  if (play){ errorCount = 0; playChunk(i); }
+  else setPlayIcon('play');
+}
+
+$('playBtn').addEventListener('click', togglePlay);
+
+function updateNav(){
+  $('prevBtn').disabled = state.idx <= 0;
+  $('nextBtn').disabled = state.idx >= state.pool.length - 1;
+}
+$('nextBtn').addEventListener('click', function(){
+  if (state.idx >= state.pool.length - 1) return;
+  openStory(state.idx + 1);
+  updateNav();
+});
+$('prevBtn').addEventListener('click', function(){
+  if (state.idx <= 0) return;
+  openStory(state.idx - 1);
+  updateNav();
+});
+
+$('closeReader').addEventListener('click', function(){
+  stopAudio();
+  state.playing = false;
+  $('reader').classList.add('hidden');
+});
+
+$('fsBtn').addEventListener('click', function(){
+  var sizes = [17,19,21,23];
+  var i = sizes.indexOf(state.fontSize);
+  state.fontSize = sizes[(i+1) % sizes.length];
+  document.documentElement.style.setProperty('--fs', state.fontSize + 'px');
+  localStorage.setItem('ds:fs', String(state.fontSize));
+});
+
+function renderVoiceChip(){
+  var t = $('voiceChipText');
+  if (state.activeVoice){
+    t.textContent = state.activeVoice.name;
+  } else {
+    t.textContent = '未选择音色';
+  }
+}
+$('voiceChip').addEventListener('click', function(){
+  if (!state.voices.length){ showView('voice'); renderVoices(); return; }
+  var i = state.voices.findIndex(function(v){ return state.activeVoice && v.id === state.activeVoice.id; });
+  state.activeVoice = state.voices[(i+1) % state.voices.length];
+  renderVoiceChip();
+  var at = Math.max(state.chunkIdx, 0);
+  state.prefetch = {};
+  if (state.playing){ stopAudio(); errorCount = 0; playChunk(at); }
+  else prefetchChunk(at);
+  toast('切换到：' + state.activeVoice.name);
+});
+
+/* ---------- 启动 ---------- */
+document.documentElement.style.setProperty('--fs', state.fontSize + 'px');
+if (!window.isSecureContext){
+  var tip = document.getElementById('httpsTip');
+  if (tip) tip.classList.remove('hidden');
+}
+
+api('/api/me').then(function(me){
+  if (me.logged_in){
+    state.me = me;
+    state.voices = me.voices || [];
+    if (state.voices.length) state.activeVoice = state.voices[0];
+    showApp();
+  } else {
+    showAuth();
+  }
+}).catch(function(){ showAuth(); });
+
+document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+document.addEventListener('dblclick', function(e){ e.preventDefault(); e.stopPropagation(); }, true);
+})();
+</script>
+
+</body>
+</html>
